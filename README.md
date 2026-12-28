@@ -47,7 +47,8 @@ assistant abstains and links to the official page.
 ## Results
 
 The questions, the systems and the measures were fixed in [`evaluation/PROTOCOL.md`](evaluation/PROTOCOL.md) and
-committed before the single run on the test set. The 60 test questions (48 answerable, 12 not) and their expected
+committed before the single run on the test set. (Its answer generation was restarted once after a memory problem,
+before any score; the protocol explains why.) The 60 test questions (48 answerable, 12 not) and their expected
 articles were **written by an AI and not reviewed by a lawyer**. Brackets are 95% bootstrap intervals.
 
 <!-- results:start -->
