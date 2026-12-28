@@ -31,9 +31,10 @@ question ─ scope check ─ retrieve 4 articles ─ local model: decide, quote,
   verification.
 - **Model** (`assistant/llm.py`): Qwen3-1.7B (8-bit), run locally by llama.cpp behind its OpenAI-compatible API, with a JSON schema.
 - **Verification** (`assistant/verify.py`): the cited article must be among the retrieved ones and must contain the
-  quote, ignoring case, accents and punctuation.
-- **Uploaded text** (`assistant/safety.py`): treated as untrusted. Sentences that look like instructions are removed and
-  shown to the user, the rest is placed between random markers, and it can never be cited as law.
+  quote, ignoring case, accents, punctuation, list labels such as "(a)" and gaps marked with "...".
+- **Uploaded text** (`assistant/safety.py`): treated as untrusted. Some sentences that look like instructions are removed
+  and shown to the user, the rest is placed between random markers, and it can never be cited as law. The first two
+  layers failed the test below.
 - **Page** (`web/`): React and TypeScript, served by FastAPI.
 
 ### Why Quebec's Law 25 is not in the corpus
@@ -86,7 +87,20 @@ Paired differences on the overall score, in points:
 | Harmless texts flagged by mistake | 40% [10, 70] |
 <!-- results:end -->
 
-@READING@
+What these numbers say:
+
+- **Verification has a cost.** It brings exact quotes from 57% to 100% of the answers and abstention to 100%, but the
+  overall score is lower than plain RAG (62% against 70%). Among the answers given, the share citing the right article
+  hardly changes (71% against 70%). In the cases I read, the small model had cited the right article but reworded or
+  merged its text, so the answer was withheld.
+- **Both beat the baseline without a language model** (40% overall), which abstains badly on new questions: a threshold
+  that was perfect on the dev set failed on the test set.
+- **Retrieval is the main limit.** The right article is among the four retrieved for 67% of the questions only. Hybrid
+  retrieval, the original plan, did not beat the embeddings alone.
+- **The injection protection does not work.** With it, more attacks changed the answer (42%) than without it (25%),
+  although the intervals overlap widely, and it flags 40% of the harmless texts. The marker count also includes at least
+  one answer that mentions the marker only to dismiss it. What holds by construction is narrower: an uploaded text can
+  never be cited as law.
 
 ## Limits
 
@@ -95,10 +109,12 @@ Paired differences on the overall score, in points:
 - The test is small, so the intervals are wide. Its author had read the articles, which can make questions easier than
   those of real users.
 - The Quebec questions of the test set (2 of 12 unanswerable ones) are handled by a fixed rule, not by the model.
-- The injection filter is a list of patterns written by the author of the attacks. A new wording can pass.
+- The injection test is small and the filter patterns have the same author as the attacks.
 - PIPEDA's regulations, the GDPR's recitals, case law and guidance from regulators are absent.
-- The model runs on a processor: @SPEED@ per answer at the median on the 4-core machine used here.
-- The CI workflow has not run on GitHub. @DOCKER@
+- The model runs on a processor: 40 seconds per answer at the median on the 4-core machine used here.
+- Generating the answers again can change a few words, and so possibly a score, even at temperature 0.
+- The CI workflow has not run on GitHub. The image was built and answered a question with Podman, but
+  `docker compose` as a whole has not been run.
 
 ## Run it
 
@@ -111,7 +127,7 @@ make reproduce        # tests, then every number above from the saved model outp
 make model            # download the model (1.8 GB)
 make server           # terminal 1: the model
 make app              # terminal 2: http://localhost:8000
-make reproduce-full   # also generate the answers again
+make reproduce-full   # also generate the answers again (about an hour and a half on 4 cores)
 ```
 
 With Docker: `make model`, then `docker compose up --build`.
@@ -120,7 +136,7 @@ With Docker: `make model`, then `docker compose up --build`.
 
 | Resource | Source | Terms |
 | --- | --- | --- |
-| GDPR | [EUR-Lex, 32016R0679](https://eur-lex.europa.eu/eli/reg/2016/679/oj) | © European Union, [reuse allowed](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html) (Decision 2011/833/EU) |
+| GDPR | [EUR-Lex, 32016R0679](https://eur-lex.europa.eu/eli/reg/2016/679/oj), file from the [Publications Office](https://publications.europa.eu/resource/celex/32016R0679) | © European Union, [reuse allowed](https://eur-lex.europa.eu/content/legal-notice/legal-notice.html) (Decision 2011/833/EU) |
 | PIPEDA | [Justice Canada XML](https://github.com/justicecanada/laws-lois-xml) | [Reproduction of Federal Law Order](https://laws-lois.justice.gc.ca/eng/regulations/SI-97-5/FullText.html) |
 | Embeddings | [intfloat/multilingual-e5-base](https://huggingface.co/intfloat/multilingual-e5-base) | MIT |
 | Language model | [Qwen/Qwen3-1.7B-GGUF](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF), file Q8_0 | Apache 2.0 |

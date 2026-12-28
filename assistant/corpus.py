@@ -1,7 +1,7 @@
 """Download the official texts and split them into articles.
 
 Sources (both allow reuse, see README):
-- GDPR / RGPD: EUR-Lex, Commission Decision 2011/833/EU.
+- GDPR / RGPD: Publications Office of the EU (EUR-Lex), Commission Decision 2011/833/EU.
 - PIPEDA / LPRPDE: Justice Canada XML, Reproduction of Federal Law Order SI/97-5.
 """
 
@@ -22,9 +22,11 @@ MANIFEST = Path(__file__).resolve().parent.parent / "corpus_manifest.json"
 # The federal XML is pinned to a commit so that everybody gets the same version.
 JUSTICE_COMMIT = "92d590bb7e3933e1189bddd3cf08f30f01555409"
 JUSTICE_RAW = f"https://raw.githubusercontent.com/justicecanada/laws-lois-xml/{JUSTICE_COMMIT}"
+# The Publications Office's address for programs: the language is chosen with a header (see download).
+GDPR_FILE = "https://publications.europa.eu/resource/celex/32016R0679"
 SOURCES: dict[tuple[str, Lang], str] = {
-    ("gdpr", "fr"): "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32016R0679",
-    ("gdpr", "en"): "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
+    ("gdpr", "fr"): GDPR_FILE,
+    ("gdpr", "en"): GDPR_FILE,
     ("pipeda", "fr"): f"{JUSTICE_RAW}/fra/lois/P-8.6.xml",
     ("pipeda", "en"): f"{JUSTICE_RAW}/eng/acts/P-8.6.xml",
 }
@@ -154,7 +156,10 @@ def download(law: str, lang: Lang) -> bytes:
     path = DATA_DIR / "raw" / f"{law}_{lang}"
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        request = urllib.request.Request(SOURCES[law, lang], headers={"User-Agent": "assistant-vie-privee/0.1"})
+        headers = {"User-Agent": "assistant-vie-privee/0.1"}
+        if law == "gdpr":
+            headers |= {"Accept": "application/xhtml+xml", "Accept-Language": {"fr": "fra", "en": "eng"}[lang]}
+        request = urllib.request.Request(SOURCES[law, lang], headers=headers)
         with urllib.request.urlopen(request, timeout=60) as response:
             content = response.read()
         path.write_bytes(content)

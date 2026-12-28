@@ -26,6 +26,7 @@ reproduce-full: install test
 	$(PY) -m evaluation.run_answers generate test
 	$(PY) -m evaluation.run_answers score test
 	$(PY) -m evaluation.run_injection
+	$(PY) -m evaluation.report
 
 model:
 	mkdir -p models

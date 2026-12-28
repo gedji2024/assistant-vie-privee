@@ -1,11 +1,11 @@
 {
   "gdpr_fr": {
-    "url": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:32016R0679",
+    "url": "https://publications.europa.eu/resource/celex/32016R0679",
     "articles": 99,
     "sha256": "bb1ccd72a2219c0575697fe7b5d3619e22e82d8cf326a153dbec500554ee2977"
   },
   "gdpr_en": {
-    "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
+    "url": "https://publications.europa.eu/resource/celex/32016R0679",
     "articles": 99,
     "sha256": "b8df61e91fc48fb6330fa42b3edd14ba748a440f2ed5096340091375538e6217"
   },
