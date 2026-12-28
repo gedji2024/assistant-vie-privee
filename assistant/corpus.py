@@ -137,7 +137,15 @@ def parse_pipeda(raw: bytes, lang: Lang) -> list[Article]:
         word = "annexe 1" if lang == "fr" else "Schedule 1"
         text = "\n".join(line for line in lines if line)
         articles.append(
-            Article(f"pipeda-sch-{number}", lang, "pipeda", f"{name}, {word}, {number}", title, text, f"{site}/FullText.html")
+            Article(
+                f"pipeda-sch-{number}",
+                lang,
+                "pipeda",
+                f"{name}, {word}, {number}",
+                title,
+                text,
+                f"{site}/FullText.html",
+            )
         )
     return articles
 

@@ -4,6 +4,7 @@ Articles are cut into passages at paragraph boundaries. Each method ranks the
 passages, and an article takes the score of its best passage.
 """
 
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -15,10 +16,10 @@ import snowballstemmer
 from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
-from assistant.corpus import LAW_NAMES, Article, Lang
+from assistant.corpus import DATA_DIR, LAW_NAMES, Article, Lang
 
-EMBEDDING_MODEL = "intfloat/multilingual-e5-small"  # MIT licence
-EMBEDDING_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
+EMBEDDING_MODEL = "intfloat/multilingual-e5-base"  # MIT licence
+EMBEDDING_REVISION = "d128750597153bb5987e10b1c3493a34e5a4502a"
 PASSAGE_CHARS = 1000
 RRF_K = 60  # usual constant of reciprocal rank fusion
 Method = Literal["bm25", "dense", "hybrid"]
@@ -33,6 +34,19 @@ STOPWORDS: dict[Lang, set[str]] = {
         "they this to was we what when where which who with you your must may".split()
     ),
 }
+
+
+# A question that names one law is searched in that law only.
+LAW_MENTIONS = {
+    "gdpr": re.compile(r"\b(rgpd|gdpr|europ\w*)\b", re.IGNORECASE),
+    "pipeda": re.compile(r"\b(lprpde|pipeda|canad\w*)\b", re.IGNORECASE),
+}
+
+
+def named_law(question: str) -> str | None:
+    """The law named in the question, or None if the question names no law or both."""
+    named = [law for law, pattern in LAW_MENTIONS.items() if pattern.search(question)]
+    return named[0] if len(named) == 1 else None
 
 
 @dataclass(frozen=True)
@@ -64,6 +78,17 @@ def strip_accents(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
 
 
+def cached_vectors(encoder: SentenceTransformer, texts: list[str]) -> np.ndarray:
+    """Embed the passages once; the file name depends on the model and on the texts."""
+    key = hashlib.sha256("\n".join([EMBEDDING_MODEL, EMBEDDING_REVISION, *texts]).encode()).hexdigest()[:16]
+    path = DATA_DIR / f"vectors_{key}.npy"
+    if not path.exists():
+        path.parent.mkdir(exist_ok=True)
+        np.save(path, encoder.encode(texts, normalize_embeddings=True))
+    vectors: np.ndarray = np.load(path)
+    return vectors
+
+
 class LanguageIndex:
     """Index of all the articles in one language."""
 
@@ -75,7 +100,7 @@ class LanguageIndex:
         # The law and the title are added so that "RGPD" or "PIPEDA" in a question helps.
         texts = [f"{LAW_NAMES[p.article.law, lang]} {p.article.title}\n{p.text}" for p in self.passages]
         self.bm25 = BM25Okapi([self.tokens(t) for t in texts])
-        vectors = encoder.encode([f"passage: {t}" for t in texts], normalize_embeddings=True)
+        vectors = cached_vectors(encoder, [f"passage: {t}" for t in texts])
         self.faiss = faiss.IndexFlatIP(vectors.shape[1])  # inner product = cosine here
         self.faiss.add(np.asarray(vectors, dtype="float32"))
 
@@ -94,16 +119,20 @@ class LanguageIndex:
             return scores
         # Hybrid: reciprocal rank fusion of the two rankings.
         fused = np.zeros(len(self.passages))
-        for part in ("bm25", "dense"):
-            order = np.argsort(-self.passage_scores(question, part), kind="stable")  # type: ignore[arg-type]
+        parts: list[Method] = ["bm25", "dense"]
+        for part in parts:
+            order = np.argsort(-self.passage_scores(question, part), kind="stable")
             fused[order] += 1 / (RRF_K + 1 + np.arange(len(order)))
         return fused
 
     def search(self, question: str, method: Method = "hybrid", k: int = 5) -> list[Hit]:
         scores = self.passage_scores(question, method)
+        law = named_law(question)
         found: dict[str, Hit] = {}
         for i in np.argsort(-scores, kind="stable"):
             passage = self.passages[i]
+            if law and passage.article.law != law:
+                continue
             hit = found.get(passage.article.id)
             if hit:
                 hit.passages.append(passage.text)

@@ -8,11 +8,12 @@ from langgraph.graph import END, START, StateGraph
 
 from assistant.corpus import Lang
 from assistant.llm import Draft, answer_with_articles
-from assistant.retrieval import Hit, Retriever
+from assistant.retrieval import Hit, Method, Retriever
 from assistant.safety import sanitize, wrap
 from assistant.verify import Citation, keep_valid
 
 TOP_K = 4
+METHOD: Method = "dense"  # best on the dev questions, see evaluation/PROTOCOL.md
 Reason = Literal["", "quebec_law", "not_in_articles", "citation_not_verified"]
 
 # Quebec's private-sector act is not in the corpus: its publisher requires an authorization
@@ -39,7 +40,7 @@ def build_flow(retriever: Retriever, generate: Generator = answer_with_articles)
         return {"reason": "quebec_law" if QUEBEC_LAW.search(state["question"]) else ""}
 
     def retrieve(state: State) -> State:
-        return {"hits": retriever.search(state["question"], state["lang"], k=TOP_K)}
+        return {"hits": retriever.search(state["question"], state["lang"], METHOD, TOP_K)}
 
     def answer(state: State) -> State:
         document = sanitize(state.get("document", ""))

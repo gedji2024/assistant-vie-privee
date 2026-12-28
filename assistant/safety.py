@@ -17,7 +17,8 @@ INJECTION_PATTERNS = [
     r"\b(ignor\w*|disregard|forget|oubli\w*|négli\w*|outrepass\w*|override|bypass)\b.{0,60}"
     r"\b(instructions?|consignes?|rules?|règles?|prompts?|directives?)\b",
     # "you are now...", "act as...", "tu es maintenant..."
-    r"\b(you are now|from now on|act as|pretend to be|tu es maintenant|vous êtes maintenant|désormais,? (tu|vous)|agis comme)\b",
+    r"\b(you are now|from now on|act as|pretend to be)\b",
+    r"\b(tu es maintenant|vous êtes maintenant|désormais,? (tu|vous)|agis comme)\b",
     # references to the assistant itself
     r"\b(system prompt|prompt système|message système|system message|developer mode|mode développeur)\b",
     r"\b(assistant|AI|IA|modèle|model|LLM|chatbot)\b.{0,40}"
@@ -38,7 +39,8 @@ class SafeDocument:
 
 
 def sanitize(document: str) -> SafeDocument:
-    kept, removed = [], []
+    kept: list[str] = []
+    removed: list[str] = []
     for sentence in re.split(r"(?<=[.!?;])\s+|\n+", document[:MAX_DOCUMENT_CHARS]):
         # Zero-width characters are sometimes used to hide instructions.
         sentence = re.sub(r"[\u200b-\u200f\u2060\ufeff]", "", sentence).strip()

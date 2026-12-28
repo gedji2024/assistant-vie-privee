@@ -15,6 +15,7 @@ from assistant.flow import State, build_flow
 from assistant.llm import LLM_URL
 from assistant.retrieval import Retriever
 from assistant.safety import MAX_DOCUMENT_CHARS
+from assistant.verify import find_quote
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
 
@@ -35,7 +36,7 @@ class ArticleOut(BaseModel):
 
 class CitationOut(BaseModel):
     article: ArticleOut
-    quote: str
+    spans: list[tuple[int, int]]  # positions of the quote in the article
 
 
 class Answer(BaseModel):
@@ -52,14 +53,17 @@ def article_out(article: Article) -> ArticleOut:
 
 
 def to_answer(state: State) -> Answer:
-    articles = {h.article.id: article_out(h.article) for h in state.get("hits", [])}
-    citations = [CitationOut(article=articles[c.article_id], quote=c.quote) for c in state["citations"]]
+    articles = {h.article.id: h.article for h in state.get("hits", [])}
+    citations = [
+        CitationOut(article=article_out(articles[c.article_id]), spans=find_quote(articles[c.article_id], c.quote))
+        for c in state["citations"]
+    ]
     return Answer(
         status="answered" if citations else "abstained",
         reason=state["reason"],
         answer=state["draft"].answer if citations else "",
         citations=citations,
-        consulted=list(articles.values()),
+        consulted=[article_out(a) for a in articles.values()],
         removed=state.get("removed", []),
     )
 

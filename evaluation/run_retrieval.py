@@ -20,20 +20,22 @@ def rank_of_gold(ranking: list[str], gold: list[str]) -> int | None:
 def main(split: str) -> None:
     retriever = Retriever(load_corpus())
     items = [item for item in load_items(split) if item.gold]
-    ranks: dict[str, list[int | None]] = {}
+    ranks: dict[Method, list[int | None]] = {}
     for method in METHODS:
         rankings = [[h.article.id for h in retriever.search(i.question, i.lang, method, k=1000)] for i in items]
         ranks[method] = [rank_of_gold(r, i.gold) for r, i in zip(rankings, items, strict=True)]
 
-    summary = {}
-    for method, values in ranks.items():
+    summary: dict[str, dict[str, dict[str, float]]] = {}
+    for method in METHODS:
+        values = ranks[method]
         reciprocal = [1 / r if r else 0.0 for r in values]
         summary[method] = {f"recall@{k}": bootstrap([bool(r and r <= k) for r in values]) for k in (1, 3, 4, 5)}
         summary[method]["mrr"] = bootstrap(reciprocal)
         print(method.ljust(7), "  ".join(f"{name} {show(value)}" for name, value in summary[method].items()))
     # Paired differences: the same questions are resampled for both methods.
     best = ranks["hybrid"]
-    for other in ("bm25", "dense"):
+    others: list[Method] = ["bm25", "dense"]
+    for other in others:
         gaps = [(1 / a if a else 0) - (1 / b if b else 0) for a, b in zip(best, ranks[other], strict=True)]
         summary[f"hybrid_minus_{other}"] = {"mrr": bootstrap(gaps)}
         print(f"hybrid - {other}: MRR {show(summary[f'hybrid_minus_{other}']['mrr'])}")
