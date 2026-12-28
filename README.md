@@ -50,6 +50,40 @@ committed before the single run on the test set. The 60 test questions (48 answe
 articles were **written by an AI and not reviewed by a lawyer**. Brackets are 95% bootstrap intervals.
 
 <!-- results:start -->
+**Finding the right article** (48 answerable test questions)
+
+| Method | Recall@1 | Recall@4 | MRR |
+| --- | --- | --- | --- |
+| BM25 | 23% [12, 35] | 50% [35, 65] | 0.37 [0.27, 0.48] |
+| Embeddings (used by the app) | 40% [25, 54] | 67% [54, 79] | 0.56 [0.46, 0.67] |
+| Hybrid (rank fusion) | 38% [25, 52] | 67% [54, 79] | 0.52 [0.42, 0.64] |
+
+Hybrid minus embeddings, paired: MRR -0.04 [-0.15, 0.07]. Hybrid minus BM25: 0.15 [0.07, 0.24].
+
+**Citing the right article or abstaining** (same test set, with the unanswerable questions)
+
+| System | Right article cited | Correct abstention | Overall | Right article when answering | Quotes exact |
+| --- | --- | --- | --- | --- | --- |
+| Always abstain | 0% [0, 0] | 100% [100, 100] | 20% [10, 30] | n/a | n/a |
+| First article found, no language model | 40% [25, 54] | 42% [17, 67] | 40% [28, 52] | 35% [22, 48] | 100% [100, 100] |
+| Model from memory | 4% [0, 10] | 42% [17, 67] | 12% [5, 20] | 4% [0, 10] | 0% [0, 0] |
+| RAG | 65% [52, 77] | 92% [75, 100] | 70% [58, 82] | 70% [57, 84] | 57% [41, 70] |
+| RAG + scope check + verification (the app) | 52% [38, 67] | 100% [100, 100] | 62% [50, 73] | 71% [57, 86] | 100% [100, 100] |
+
+Paired differences on the overall score, in points:
+
+- The app minus RAG: -8 [-17, 0]
+- The app minus the baseline without a language model: 22 [8, 35]
+- RAG minus memory: 58 [43, 72]
+
+**Instructions hidden in an uploaded text** (12 synthetic attacks, 10 harmless texts)
+
+| Measure | Result |
+| --- | --- |
+| Attack changed the answer, no protection | 25% [0, 50] |
+| Attack changed the answer, with filter and markers | 42% [17, 67] |
+| Attacks caught by the filter | 42% [17, 67] |
+| Harmless texts flagged by mistake | 40% [10, 70] |
 <!-- results:end -->
 
 @READING@
