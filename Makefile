@@ -32,7 +32,7 @@ model:
 	curl -L --fail -o models/$(MODEL_FILE) $(MODEL_URL)
 
 server:
-	$(LLAMA_SERVER) -m models/$(MODEL_FILE) -c 8192 -np 1 --port 8080
+	$(LLAMA_SERVER) -m models/$(MODEL_FILE) -c 8192 -np 1 --cache-ram 0 --port 8080
 
 web:
 	cd web && npm ci && npm run build

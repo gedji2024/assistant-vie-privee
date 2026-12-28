@@ -85,3 +85,10 @@ Qwen3-1.7B was kept for its overall score, although it is slower and the gap is 
 ## Test
 
 One run with everything above fixed: `make reproduce-full`. No change to the systems afterwards.
+
+### Restart of the test generation
+
+The first attempt was stopped after its first two questions, before any score was computed. The model server keeps old
+prompts in memory by default (up to 8 GB), which filled the memory of the 8 GB machine: two requests in a row reached
+the 180-second limit. The server now runs with `--cache-ram 0` and the generation restarted from the first question.
+The questions, prompts, model and rules did not change. The retrieval results, already computed, were kept.
