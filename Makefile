@@ -1,5 +1,6 @@
 # `make reproduce` rebuilds every number of the README from the saved model outputs (no language model needed).
 # `make reproduce-full` also regenerates these outputs (needs `make server` in another terminal).
+PYTHON ?= python3.12
 PY := .venv/bin/python
 LLAMA_SERVER ?= llama-server
 MODEL_FILE := Qwen3-1.7B-Q8_0.gguf
@@ -8,7 +9,7 @@ MODEL_URL := https://huggingface.co/Qwen/Qwen3-1.7B-GGUF/resolve/90862c4b9d2787e
 .PHONY: install test reproduce reproduce-full model server web app
 
 install:
-	python3.12 -m venv .venv
+	$(PYTHON) -m venv .venv
 	$(PY) -m pip install -q -r requirements.txt -r requirements-dev.txt
 
 test:
